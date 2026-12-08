@@ -42,7 +42,7 @@ def register_handlers(dp: Dispatcher) -> None:
         if user is None:
             await message.answer("Telegram не передал данные пользователя.")
             return
-        await message.answer(user)
+        await message.answer(user.to_json())
 
     @dp.message(F.text == "Бросить кубик")
     async def dice(message: Message) -> None:
