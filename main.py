@@ -5,8 +5,11 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandStart
 from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
 from dotenv import load_dotenv
+from aiohttp import web
 
 from services import get_welcome_text, roll_dice, run_async_task
+from bot_profile import configure_profile
+from webhook import create_webhook_app
 
 
 MENU = ReplyKeyboardMarkup(
@@ -58,7 +61,15 @@ def register_handlers(dp: Dispatcher) -> None:
         await message.answer("Выбери кнопку в меню или введи /help.", reply_markup=MENU)
 
 
-async def main() -> None:
+async def poll(bot: Bot, dp: Dispatcher) -> None:
+    async with bot:
+        await configure_profile(bot)
+        await bot.delete_webhook(drop_pending_updates=False)
+        print("Бот успешно запущен... Режим polling.")
+        await dp.start_polling(bot)
+
+
+def main() -> None:
     load_dotenv()
     token = os.getenv("BOT_TOKEN")
     if not token or not token.strip():
@@ -66,11 +77,16 @@ async def main() -> None:
 
     dp = Dispatcher()
     register_handlers(dp)
-    async with Bot(token=token.strip()) as bot:
-        await bot.delete_webhook(drop_pending_updates=True)
-        print("Бот успешно запущен...")
-        await dp.start_polling(bot)
+    bot = Bot(token=token.strip())
+    mode = os.getenv("BOT_MODE", "polling").strip().lower()
+    if mode == "webhook":
+        app = create_webhook_app(bot, dp, os.getenv("WEBHOOK_URL", "").strip())
+        web.run_app(app, host="0.0.0.0", port=8080, access_log=None)
+    elif mode == "polling":
+        asyncio.run(poll(bot, dp))
+    else:
+        raise ValueError("BOT_MODE должен быть polling или webhook.")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
