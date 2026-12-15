@@ -1,7 +1,7 @@
 import asyncio
 
 # Этот набор используют и клавиатура, и проверка входящих нажатий.
-DURATIONS = (5, 10, 15, 30)
+DURATIONS = (5, 10, 15, 30, 60, 120, 240)
 
 
 async def run_async_task(seconds: int = 5) -> str:
