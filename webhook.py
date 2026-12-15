@@ -22,12 +22,18 @@ def create_webhook_app(bot: Bot, dp: Dispatcher, url: str) -> web.Application:
 
     async def on_startup() -> None:
         await configure_profile(bot)
-        await bot.set_webhook(url, secret_token=secret, allowed_updates=dp.resolve_used_update_types())
+        # Роутеры уже подключены. Теперь в списке есть и message, и callback_query.
+        await bot.set_webhook(
+            url, secret_token=secret, allowed_updates=dp.resolve_used_update_types()
+        )
         print("Бот успешно запущен... Режим webhook.")
 
     app = web.Application()
     app.router.add_get("/health", health)
-    SimpleRequestHandler(dp, bot, secret_token=secret, handle_in_background=False).register(app, path=target.path)
+    # Сразу подтверждаем HTTP-запрос Telegram, даже если обработчик ждёт 30 секунд.
+    # Нажатие самой кнопки подтверждается отдельно через callback.answer().
+    handler = SimpleRequestHandler(dp, bot, secret_token=secret, handle_in_background=True)
+    handler.register(app, path=target.path)
     dp.startup.register(on_startup)
     setup_application(app, dp, bot=bot)
     return app

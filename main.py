@@ -1,71 +1,29 @@
 import asyncio
 import os
 
-from aiogram import Bot, Dispatcher, F
-from aiogram.filters import Command, CommandStart
-from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
-from dotenv import load_dotenv
+from aiogram import Bot, Dispatcher
 from aiohttp import web
+from dotenv import load_dotenv
 
-from services import get_welcome_text, roll_dice, run_async_task
 from bot_profile import configure_profile
+from handlers import common, fallback, games, profile, timer
 from webhook import create_webhook_app
 
 
-MENU = ReplyKeyboardMarkup(
-    keyboard=[
-        [KeyboardButton(text="Профиль"), KeyboardButton(text="Бросить кубик")],
-        [KeyboardButton(text="Таймер 5 сек"), KeyboardButton(text="Помощь")],
-        [KeyboardButton(text="Заглушка")]
-    ],
-    resize_keyboard=True,
-)
-
-
-def register_handlers(dp: Dispatcher) -> None:
-    @dp.message(CommandStart())
-    async def start(message: Message) -> None:
-        name = message.from_user.full_name if message.from_user else "друг"
-        await message.answer(get_welcome_text(name), reply_markup=MENU)
-
-    @dp.message(Command("help"))
-    @dp.message(F.text == "Помощь")
-    async def show_help(message: Message) -> None:
-        await message.answer(
-            "Профиль — твоё имя и ID. Кубик — число от 1 до 6. "
-            "Запусти таймер и попробуй бросить кубик, пока идут 5 секунд.",
-            reply_markup=MENU,
-        )
-
-    @dp.message(F.text == "Профиль")
-    async def profile(message: Message) -> None:
-        user = message.from_user
-        if user is None:
-            await message.answer("Telegram не передал данные пользователя.")
-            return
-        await message.answer(user.model_dump_json(indent=2, exclude_none=True))
-
-    @dp.message(F.text == "Бросить кубик")
-    async def dice(message: Message) -> None:
-        await message.answer(f"Выпало: {roll_dice()}")
-
-    @dp.message(F.text == "Таймер 5 сек")
-    async def timer(message: Message) -> None:
-        await message.answer(
-            "Запустил фоновую задачу на 5 секунд! Пока ждём — можешь нажимать другие кнопки"
-        )
-        result = await run_async_task(5)
-        await message.answer(result)
-    
-    @dp.message(F.text == "Заглушка")
-    async def timer(message: Message) -> None:
-        await message.answer(
-            "Заглушка"
-        )
-
-    @dp.message()
-    async def unknown(message: Message) -> None:
-        await message.answer("Выбери кнопку в меню или введи /help.", reply_markup=MENU)
+def create_dispatcher() -> Dispatcher:
+    # Dispatcher принимает события Telegram и ищет подходящий обработчик.
+    # Router объединяет обработчики одной темы, например всех игр.
+    dp = Dispatcher()
+    # Поиск заканчивается на первом совпадении. Если поставить fallback первым,
+    # его обработчик без фильтра перехватит даже команду /start.
+    dp.include_routers(
+        common.router,
+        profile.router,
+        games.router,
+        timer.router,
+        fallback.router,
+    )
+    return dp
 
 
 async def poll(bot: Bot, dp: Dispatcher) -> None:
@@ -82,8 +40,7 @@ def main() -> None:
     if not token or not token.strip():
         raise ValueError("Задай BOT_TOKEN в переменных окружения или в файле .env.")
 
-    dp = Dispatcher()
-    register_handlers(dp)
+    dp = create_dispatcher()
     bot = Bot(token=token.strip())
     mode = os.getenv("BOT_MODE", "polling").strip().lower()
     if mode == "webhook":

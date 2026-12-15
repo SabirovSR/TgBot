@@ -5,7 +5,10 @@ from aiogram.types import BotCommand, FSInputFile, InputProfilePhotoStatic, Menu
 
 
 NAME = "Миша · Учебный бот"
-DESCRIPTION = "Здесь можно бросить кубик, посмотреть свой профиль и запустить таймер. Пока таймер отсчитывает пять секунд, попробуй нажать другую кнопку."
+DESCRIPTION = (
+    "Открой /start, чтобы бросить кубик, подкинуть монету или сыграть в камень, "
+    "ножницы, бумагу. Запусти таймер и попробуй сыграть ещё раз, пока он идёт."
+)
 SHORT_DESCRIPTION = "Учебный бот для знакомства с асинхронным Python."
 COMMANDS = [
     BotCommand(command="start", description="Открыть главное меню"),
