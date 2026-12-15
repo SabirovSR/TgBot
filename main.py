@@ -55,6 +55,12 @@ def register_handlers(dp: Dispatcher) -> None:
         )
         result = await run_async_task(5)
         await message.answer(result)
+    
+    @dp.message(F.text == "Заглушка")
+    async def timer(message: Message) -> None:
+        await message.answer(
+            "Заглушка"
+        )
 
     @dp.message()
     async def unknown(message: Message) -> None:
