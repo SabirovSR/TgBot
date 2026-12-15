@@ -16,6 +16,7 @@ MENU = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="Профиль"), KeyboardButton(text="Бросить кубик")],
         [KeyboardButton(text="Таймер 5 сек"), KeyboardButton(text="Помощь")],
+        [KeyboardButton(text="Заглушка")]
     ],
     resize_keyboard=True,
 )
