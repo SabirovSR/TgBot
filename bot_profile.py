@@ -12,6 +12,8 @@ DESCRIPTION = (
 SHORT_DESCRIPTION = "Учебный бот для знакомства с асинхронным Python."
 COMMANDS = [
     BotCommand(command="start", description="Открыть главное меню"),
+    BotCommand(command="form", description="Заполнить анкету"),
+    BotCommand(command="cancel", description="Отменить заполнение анкеты"),
     BotCommand(command="help", description="Показать подсказку"),
 ]
 PHOTO = Path(__file__).with_name("assets") / "avatar.jpg"

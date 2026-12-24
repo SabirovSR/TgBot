@@ -6,18 +6,20 @@ from aiohttp import web
 from dotenv import load_dotenv
 
 from bot_profile import configure_profile
-from handlers import common, fallback, games, profile, timer
+from handlers import common, fallback, games, profile, questionnaire, timer
 from webhook import create_webhook_app
 
 
 def create_dispatcher() -> Dispatcher:
     # Dispatcher принимает события Telegram и ищет подходящий обработчик.
     # Router объединяет обработчики одной темы, например всех игр.
+    # По умолчанию Dispatcher хранит состояния в оперативной памяти (MemoryStorage).
     dp = Dispatcher()
     # Поиск заканчивается на первом совпадении. Если поставить fallback первым,
     # его обработчик без фильтра перехватит даже команду /start.
     dp.include_routers(
         common.router,
+        questionnaire.router,
         profile.router,
         games.router,
         timer.router,

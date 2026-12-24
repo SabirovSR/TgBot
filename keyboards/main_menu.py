@@ -15,6 +15,7 @@ MAIN_MENU = InlineKeyboardMarkup(inline_keyboard=[
         InlineKeyboardButton(text="⏱ Таймер", callback_data="timer"),
         InlineKeyboardButton(text="📖 Помощь", callback_data="help"),
     ],
+    [InlineKeyboardButton(text="📝 Анкета", callback_data="form")],
 ])
 
 HOME = InlineKeyboardButton(text="🏠 Главное меню", callback_data="home")

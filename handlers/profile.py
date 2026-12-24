@@ -3,6 +3,7 @@ from aiogram.types import CallbackQuery, Message, User
 
 from handlers.screens import show_screen
 from keyboards.main_menu import PROFILE_MENU
+from services.questionnaire import plans
 
 router = Router()
 
@@ -26,6 +27,12 @@ async def profile(callback: CallbackQuery) -> None:
         # В группе текст одного сообщения видят все. Личные данные покажем только игроку.
         await callback.answer(text[:200], show_alert=True)
         return
+    # Ответы анкеты видны только в личном чате после подтверждения.
+    plan = plans.get(callback.from_user.id)
+    if plan:
+        text += "\n\n📚 Мой план\n" + plan.summary()
+    else:
+        text += "\n\nЗаполни анкету через /form."
     if isinstance(callback.message, Message) and callback.message.text == text:
         await callback.answer("Данные уже актуальны.")
         return
