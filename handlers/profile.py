@@ -28,6 +28,8 @@ async def profile(callback: CallbackQuery) -> None:
         await callback.answer(text[:200], show_alert=True)
         return
     # Ответы анкеты видны только в личном чате после подтверждения.
+    # TODO 5. Когда get_plan будет готова, замени чтение из словаря
+    # вызовом функции из services.database. Где здесь понадобится await?
     plan = plans.get(callback.from_user.id)
     if plan:
         text += "\n\n📚 Мой план\n" + plan.summary()

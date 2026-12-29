@@ -1,5 +1,7 @@
 """Урок 3. Каждый шаг анкеты обрабатывает отдельное событие Telegram."""
 
+from sqlite3 import Error as SQLiteError
+
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
@@ -9,6 +11,7 @@ from aiogram.types import CallbackQuery, Message
 from handlers.screens import edit_screen
 from keyboards.main_menu import MAIN_MENU
 from keyboards.questionnaire import CONFIRM_MENU, topic_keyboard
+from services.database import save_plan
 from services.questionnaire import TOPICS, StudyPlan, parse_minutes, parse_nickname, plans
 
 router = Router()
@@ -25,7 +28,7 @@ class Form(StatesGroup):
 
 FIRST_QUESTION = (
     "📝 Анкета · 1/3\nКак тебя называть? Напиши ник от 2 до 24 символов.\n\n"
-    "Ответы хранятся до перезапуска бота. Для выхода введи /cancel."
+    "После подтверждения план сохранится в SQLite. Для выхода введи /cancel."
 )
 
 
@@ -121,19 +124,27 @@ async def finish_form(callback: CallbackQuery, state: FSMContext) -> None:
         await callback.answer("Открой последнюю анкету.")
         return
 
-    await state.clear()
     if callback.data == "form:retry":
+        await state.clear()
         await state.set_state(Form.nickname)
         await callback.answer()
         await edit_screen(message, FIRST_QUESTION)
         return
 
     if callback.data == "form:save":
-        # Только здесь заменяем старую запись. Отмена сохраняет прошлый результат.
+        # До нажатия «Сохранить» ответы живут только в черновике FSM.
+        try:
+            await save_plan(callback.from_user.id, data["plan"])
+        except SQLiteError:
+            # Не очищаем состояние. Кнопкой можно повторить попытку.
+            await callback.answer("Не удалось записать план. Попробуй ещё раз.", show_alert=True)
+            return
+        # Временно оставляем и прежний способ чтения до практики с SELECT.
         plans[callback.from_user.id] = data["plan"]
-        text = "✅ Анкета сохранена до перезапуска бота. Открой «Профиль»."
+        text = "✅ Анкета сохранена в SQLite. Открой «Профиль»."
     else:
         text = "Заполнение отменено."
+    await state.clear()
     await callback.answer()
     await edit_screen(message, text, MAIN_MENU)
 
